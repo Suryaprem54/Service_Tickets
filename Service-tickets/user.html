@@ -1,0 +1,190 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>User – Service Tickets</title>
+  <style>
+    :root{ 
+      --accent:#2563eb;
+       --muted:#6b7280; 
+       --bg:#f8fafc; 
+       --card:#ffffff;
+       }
+    body{
+      font-family:Inter, system-ui, Arial, sans-serif;
+      background:var(--bg);
+      margin:0;
+      color:#111
+    }
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:18px 22px;
+      background:linear-gradient(90deg,var(--card),#f1f5f9);
+      box-shadow:0 1px 6px rgba(2,6,23,0.06)}
+    .brand{
+      display:flex;
+      gap:12px;
+      align-items:center
+    }
+    .logo{width:44px;height:44px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff;font-weight:700}
+    nav{display:flex;gap:10px}
+    nav button{background:transparent;border:0;padding:8px 12px;border-radius:8px;cursor:pointer}
+    nav button.active{background:rgba(37,99,235,0.12);color:var(--accent)}
+    main{padding:22px;max-width:900px;margin:18px auto}
+    .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.04)}
+    .ticket{padding:12px;border-radius:10px;border:1px solid #eef2ff;margin-bottom:12px}
+    .ticket h4{margin:0 0 6px 0;font-size:15px}
+    .meta{font-size:13px;color:var(--muted)}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;font-size:12px}
+    .pill.open{background:#f0f9ff;color:#0c4a6e;border:1px solid #d1efff}
+    .pill.scheduled{background:#fff7ed;color:#7c2d12;border:1px solid #ffedd5}
+    .pill.done{background:#f0fff4;color:#065f46;border:1px solid #d1f7dc}
+    label{display:block;font-weight:600;margin:10px 0 6px}
+    input[type=text],select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #e6edf3}
+    textarea{min-height:90px}
+    .btn{display:inline-block;padding:10px 14px;border-radius:10px;border:0;cursor:pointer}
+    .btn.primary{background:var(--accent);color:#fff}
+    .btn.ghost{background:transparent;border:1px solid #e6edf3}
+    .muted{color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">ST</div>
+      <div>
+        <div style="font-weight:700">Service Tickets – User</div>
+        <div class="muted" style="font-size:13px">Request software installations</div>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-btn active" data-page="new">New Ticket</button>
+      <button class="nav-btn" data-page="my">My Tickets</button>
+    </nav>
+  </header>
+
+  <main>
+  
+    <section id="new" class="page">
+      <div class="card">
+        <h2>Create a new request</h2>
+        <form id="ticket-form" onsubmit="createTicket(event)">
+          <label for="software">Software name</label>
+          <input id="software" required type="text">
+          <label for="version">Version (optional)</label>
+          <input id="version" type="text">
+          <label for="reason">Reason</label>
+          <textarea id="reason" required></textarea>
+          <label for="urgency">Urgency</label>
+          <select id="urgency"><option>Low</option><option selected>Medium</option><option>High</option></select>
+          <div style="margin-top:12px">
+            <button class="btn primary">Submit</button>
+            <button type="button" class="btn ghost" onclick="resetForm()">Reset</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+
+    <section id="my" class="page" style="display:none">
+      <div class="card">
+        <h2>My Tickets</h2>
+        <div id="my-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  const pages = document.querySelectorAll('.page')
+  const navBtns = document.querySelectorAll('.nav-btn')
+  const myList = document.getElementById('my-list')
+  let currentUser = 'venkat.user@company.com'
+
+
+  function loadTickets(){ return JSON.parse(localStorage.getItem('tickets') || '[]') }
+  function saveTickets(tickets){ localStorage.setItem('tickets', JSON.stringify(tickets)) }
+
+  
+  function showPage(id){
+    pages.forEach(p=> p.style.display = (p.id===id?'block':'none'))
+    navBtns.forEach(b=> b.classList.toggle('active',b.dataset.page===id))
+    renderMy()
+  }
+  navBtns.forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)))
+
+
+  function createTicket(e){
+    e.preventDefault()
+    let tickets = loadTickets()
+    const t = {
+      id:'T'+Date.now(),
+      software:software.value,
+      version:version.value,
+      reason:reason.value,
+      urgency:urgency.value,
+      status:'open',
+      requester:currentUser,
+      createdAt:new Date().toLocaleString(),
+      notes:[]
+    }
+    tickets.unshift(t)
+    saveTickets(tickets)
+    resetForm()
+    showPage('my')
+    renderMy()
+    alert('Ticket created: '+t.id)
+  }
+  function resetForm(){document.getElementById('ticket-form').reset()}
+
+
+  function deleteTicket(id){
+    let tickets = loadTickets()
+    tickets = tickets.filter(t=>t.id!==id)
+    saveTickets(tickets)
+    renderMy()
+  }
+
+
+  function editTicket(id){
+    let tickets = loadTickets()
+    const t = tickets.find(x=>x.id===id)
+    if(!t || t.status!=='open') return alert("Only open tickets can be edited")
+    const newReason = prompt("Edit reason:", t.reason)
+    if(newReason){
+      t.reason=newReason
+      saveTickets(tickets)
+      renderMy()
+    }
+  }
+
+  function renderMy(){
+    const tickets = loadTickets().filter(t=>t.requester===currentUser)
+    myList.innerHTML='<input type="text" id="search" placeholder="Search software..." oninput="renderMy()"><br><br>'
+    let search = document.getElementById('search').value?.toLowerCase()||''
+    let results = tickets.filter(t=>t.software.toLowerCase().includes(search))
+
+    if(!results.length){myList.innerHTML+='<p class="muted">No tickets found</p>';return}
+    results.forEach(t=>{
+      let urgencyColor = t.urgency==='high'?'red':t.urgency==='medium'?'orange':'green'
+      myList.innerHTML+=`
+        <div class="ticket">
+          <h4>${t.software} ${t.version||''}</h4>
+          <div class="meta">ID: ${t.id} • ${t.createdAt}</div>
+          <p>${t.reason}</p>
+          <span class="pill ${t.status}" style="border:1px solid ${urgencyColor};color:${urgencyColor}">${t.status.toUpperCase()} (${t.urgency})</span>
+          ${t.status==='open' ? `
+            <button class="btn ghost" onclick="editTicket('${t.id}')">Edit</button>
+            <button class="btn ghost" onclick="deleteTicket('${t.id}')">Delete</button>
+          `:''}
+        </div>`
+    })
+  }
+  showPage('new')
+</script>
+
+</body>
+</html>

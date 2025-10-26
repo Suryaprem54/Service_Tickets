@@ -1,0 +1,134 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin – Service Tickets</title>
+  <style>
+    :root{ --accent:#2563eb; --muted:#6b7280; --bg:#f8fafc; --card:#ffffff; }
+    body{font-family:Inter, system-ui, Arial, sans-serif;background:var(--bg);margin:0;color:#111}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;background:linear-gradient(90deg,var(--card),#f1f5f9);box-shadow:0 1px 6px rgba(2,6,23,0.06)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff;font-weight:700}
+    main{padding:22px;max-width:1000px;margin:18px auto}
+    .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.04)}
+    .ticket{padding:12px;border-radius:10px;border:1px solid #eef2ff;margin-bottom:12px}
+    .ticket h4{margin:0 0 6px 0;font-size:15px}
+    .meta{font-size:13px;color:var(--muted)}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;font-size:12px}
+    .pill.open{background:#f0f9ff;color:#0c4a6e;border:1px solid #d1efff}
+    .pill.scheduled{background:#fff7ed;color:#7c2d12;border:1px solid #ffedd5}
+    .pill.done{background:#f0fff4;color:#065f46;border:1px solid #d1f7dc}
+    .btn{padding:6px 10px;border-radius:8px;border:0;cursor:pointer;margin-left:6px}
+    .btn.ghost{background:transparent;border:1px solid #e6edf3}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">ST</div>
+      <div>
+        <div style="font-weight:700">Service Tickets – Admin</div>
+        <div class="muted" style="font-size:13px">Manage installation requests</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>All Tickets</h2>
+      <div id="all-list"></div>
+    </div>
+  </main>
+
+  
+</body>
+</html>
+<script>
+  function loadTickets(){ return JSON.parse(localStorage.getItem('tickets') || '[]') }
+  function saveTickets(tickets){ localStorage.setItem('tickets', JSON.stringify(tickets)) }
+  const allList=document.getElementById('all-list')
+
+  function renderAll(){
+    let tickets = loadTickets()
+
+    // Filter
+    let filter=document.getElementById('filter')?.value||'all'
+    if(filter!=='all') tickets=tickets.filter(t=>t.status===filter)
+
+    // Sort
+    let sort=document.getElementById('sort')?.value||'date'
+    if(sort==='urgency'){
+      const priority={high:1,medium:2,low:3}
+      tickets.sort((a,b)=>priority[a.urgency]-priority[b.urgency])
+    } else {
+      tickets.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))
+    }
+
+    allList.innerHTML=''
+    if(!tickets.length){allList.innerHTML='<p class="muted">No tickets found</p>';return}
+    tickets.forEach(t=>{
+      const div=document.createElement('div')
+      div.className='ticket'
+      div.innerHTML=`
+        <h4>${t.software} ${t.version||''}</h4>
+        <div class="meta">Requested by: ${t.requester} • ${t.createdAt}</div>
+        <p>${t.reason}</p>
+        <span class="pill ${t.status}">${t.status.toUpperCase()} (${t.urgency})</span><br>
+        <button class="btn ghost" onclick="markScheduled('${t.id}')">Mark Scheduled</button>
+        <button class="btn ghost" onclick="markDone('${t.id}')">Mark Done</button>
+        <button class="btn ghost" onclick="addNote('${t.id}')">Add Note</button>
+        <div style="margin-top:6px;font-size:13px;color:#555">
+          ${t.notes?.map(n=><div>• ${n}</div>).join('')||'<em>No notes</em>'}
+        </div>`
+      allList.appendChild(div)
+    })
+  }
+
+  function markScheduled(id){
+    let tickets=loadTickets()
+    const t=tickets.find(x=>x.id===id)
+    if(t) t.status='scheduled'
+    saveTickets(tickets);renderAll()
+  }
+  function markDone(id){
+    let tickets=loadTickets()
+    const t=tickets.find(x=>x.id===id)
+    if(t) t.status='done'
+    saveTickets(tickets);renderAll()
+  }
+  function addNote(id){
+    let tickets=loadTickets()
+    const t=tickets.find(x=>x.id===id)
+    if(!t) return
+    const note=prompt("Enter note:")
+    if(note){
+      t.notes=t.notes||[]
+      t.notes.push(note)
+      saveTickets(tickets)
+      renderAll()
+    }
+  }
+
+  // Auto-refresh every 5s
+  setInterval(renderAll,5000)
+
+  // Add filter + sort controls
+  document.body.insertAdjacentHTML("afterbegin",`
+    <div style="padding:10px">
+      <select id="filter" onchange="renderAll()">
+        <option value="all">All</option>
+        <option value="open">Open</option>
+        <option value="scheduled">Scheduled</option>
+        <option value="done">Done</option>
+      </select>
+      <select id="sort" onchange="renderAll()">
+        <option value="date">Sort by Date</option>
+        <option value="urgency">Sort by Urgency</option>
+      </select>
+    </div>
+  `)
+
+  renderAll()
+</script>

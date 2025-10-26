@@ -1,0 +1,71 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Login — Service Tickets</title>
+  <style>
+    body{
+      font-family:sans-serif;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      height:100vh;
+      background:#f1f5f9;
+      margin:0;
+    }
+    .card{
+      background:#fff;
+      padding:30px;
+      border-radius:12px;
+      box-shadow:0 6px 20px rgba(0,0,0,0.08);
+      width:320px;
+    }
+    h2{
+      margin-top:0;
+      text-align:center;
+    }
+    label{
+      display:block;
+      margin:12px 0 6px;
+      font-weight:600;
+    }
+    input{
+      width:100%;
+      padding:10px;
+      border:1px solid #ddd;
+      border-radius:8px;
+    }
+    button{margin-top:18px;
+      width:100%;padding:10px;
+      border:0;border-radius:8px;
+      background:#2563eb;
+      color:#fff;
+      font-weight:600;
+      cursor:pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Service Tickets Login</h2>
+    <form onsubmit="login(event)">
+      <label for="email">Email</label>
+      <input id="email" type="email" required placeholder="yourname@company.com">
+      <button type="submit">Login</button>
+    </form>
+  </div>
+  <script>
+    function login(e){
+      e.preventDefault()
+      const email = document.getElementById('email').value.trim().toLowerCase()
+      localStorage.setItem('currentUser', email)
+      if(email.includes('admin')){
+        window.location.href = 'admin.html'
+      } else {
+        window.location.href = 'user.html'
+      }
+    }
+  </script>
+</body>
+</html>
