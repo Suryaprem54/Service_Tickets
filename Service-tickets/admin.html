@@ -53,11 +53,11 @@
   function renderAll(){
     let tickets = loadTickets()
 
-    // Filter
+    
     let filter=document.getElementById('filter')?.value||'all'
     if(filter!=='all') tickets=tickets.filter(t=>t.status===filter)
 
-    // Sort
+    
     let sort=document.getElementById('sort')?.value||'date'
     if(sort==='urgency'){
       const priority={high:1,medium:2,low:3}
@@ -111,10 +111,10 @@
     }
   }
 
-  // Auto-refresh every 5s
+  
   setInterval(renderAll,5000)
 
-  // Add filter + sort controls
+  
   document.body.insertAdjacentHTML("afterbegin",`
     <div style="padding:10px">
       <select id="filter" onchange="renderAll()">
