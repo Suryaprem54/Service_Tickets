@@ -32,7 +32,5 @@ Future Enhancements
 
 Integration with a backend API for persistent storage across multiple users.
 User authentication and role-based access.
-
 Export tickets to CSV or PDF reports.
-
 Notifications for ticket status updates.
